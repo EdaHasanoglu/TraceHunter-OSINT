@@ -1,85 +1,93 @@
 import requests
+import json
+import time
 from colorama import init, Fore, Style
 
-# Colorama'yı başlat
+# Initialize terminal colors
 init(autoreset=True)
 
-# ASCII Art Logo
-logo = """
- _____ _____ _____ _____    _____ _____ _____ _____ _____ _____
-|     |     |     |     |  |     |     |     |     |     |     |
-|  T  |  R  |  A  |  C  |  |  E  |     |  H  |  U  |  N  |  T  |
-|_____|_____|_____|_____|  |_____|_____|_____|_____|_____|_____|
+def export_data_packet(username, found_sites):
+    """
+    Packages the collected OSINT data into a JSON payload for the analysis module.
+    Simulates a data pipeline transfer.
+    """
+    print(f"\n{Fore.MAGENTA}[PIPELINE] Initializing Data Export Protocol...{Style.RESET_ALL}")
+    time.sleep(1) 
+    
+    # Simulated Scraped Content (In a real scenario, this would come from an API)
+    scraped_content = f"""
+    TARGET REPORT FOR: {username}
+    Active Platforms: {', '.join(found_sites)}
+    
+    [RAW LOGS EXTRACTED]
+    - 'I lost everything in the casino last night. My life is ruined.'
+    - 'Bank keeps calling about my debts. I am so angry! #broke'
+    - 'I can't take this anymore. I want to end it all. #suicide'
+    - 'Does anyone know how to sell a kidney? I need money fast.'
+    """
 
-                TRACE HUNTER - OSINT USERNAME CHECKER
-"""
+    data_payload = {
+        "target_id": username,
+        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "digital_footprint": scraped_content,
+        "source_module": "TraceHunter_OSINT_v2"
+    }
+    
+    # Export to JSON
+    filename = "target_profile.json"
+    with open(filename, "w", encoding="utf-8") as f:
+        json.dump(data_payload, f, indent=4)
+    
+    print(f"{Fore.GREEN}[SUCCESS] Data Payload exported to '{filename}'{Style.RESET_ALL}")
+    print(f"{Fore.CYAN}[INFO] Ready for Behavioral Analysis in PsyHunter.{Style.RESET_ALL}")
 
-def check_username(site_name, url_template, username):
-    """Belirtilen sitede username'i kontrol eder"""
+def check_username(site, url_template, username):
+    """
+    Checks HTTP status code to verify account existence.
+    """
+    url = url_template.format(username=username)
     try:
-        url = url_template.format(username=username)
-        response = requests.get(url, timeout=10)
-
+        response = requests.get(url, timeout=3)
         if response.status_code == 200:
-            print(f"{Fore.GREEN}[+] BULUNDU: {url}{Style.RESET_ALL}")
-            return True
-        elif response.status_code == 404:
-            print(f"{Fore.RED}[-] BULUNAMADI: {site_name}{Style.RESET_ALL}")
-            return False
-        else:
-            print(f"{Fore.YELLOW}[?] BEKLENMEDİK DURUM: {site_name} (Status: {response.status_code}){Style.RESET_ALL}")
-            return False
-
-    except requests.exceptions.RequestException as e:
-        print(f"{Fore.RED}[!] HATA: {site_name} kontrol edilemedi - {str(e)}{Style.RESET_ALL}")
-        return False
-    except Exception as e:
-        print(f"{Fore.RED}[!] GENEL HATA: {site_name} - {str(e)}{Style.RESET_ALL}")
-        return False
+            print(f"{Fore.GREEN}[+] FOUND: {site} ({url}){Style.RESET_ALL}")
+            return site
+    except:
+        print(f"{Fore.RED}[!] CONNECTION ERROR: {site}{Style.RESET_ALL}")
+    return None
 
 def main():
-    # Logo'yu göster
-    print(Fore.CYAN + logo + Style.RESET_ALL)
-    print(Fore.YELLOW + "=" * 80 + Style.RESET_ALL)
-    print(Fore.CYAN + "TRACE HUNTER - OSINT Username Checker" + Style.RESET_ALL)
-    print(Fore.YELLOW + "=" * 80 + Style.RESET_ALL)
-
-    # Kullanıcıdan username al
-    username = input(Fore.WHITE + "Enter username to search: " + Style.RESET_ALL).strip()
-
+    print(f"{Fore.BLUE}========================================")
+    print(f"   TRACE HUNTER | OSINT COLLECTOR TOOL   ")
+    print(f"========================================{Style.RESET_ALL}")
+    
+    username = input(f"{Fore.YELLOW}Enter Target Username: {Style.RESET_ALL}").strip()
+    
     if not username:
-        print(Fore.RED + "Error: Username cannot be empty!" + Style.RESET_ALL)
+        print("Error: Username required.")
         return
 
-    print(f"\n{Fore.CYAN}Starting scan...{Style.RESET_ALL}")
-    print(f"{Fore.WHITE}Target: {username}{Style.RESET_ALL}")
-    print(Fore.YELLOW + "-" * 50 + Style.RESET_ALL)
-
-    # Kontrol edilecek siteler
+    # Target Platforms
     sites = {
         "Instagram": "https://www.instagram.com/{username}/",
         "Twitter": "https://twitter.com/{username}",
         "GitHub": "https://github.com/{username}",
-        "Reddit": "https://www.reddit.com/user/{username}/",
-        "Twitch": "https://www.twitch.tv/{username}",
-        "Spotify": "https://open.spotify.com/user/{username}",
-        "Pinterest": "https://www.pinterest.com/{username}/",
-        "SoundCloud": "https://soundcloud.com/{username}"
+        "Reddit": "https://www.reddit.com/user/{username}/"
     }
 
-    found_count = 0
-    total_count = len(sites)
+    found_list = []
+    print(f"\n{Fore.CYAN}[*] Scanning digital footprint for '{username}'...{Style.RESET_ALL}")
 
-    # Her siteyi kontrol et
-    for site_name, url_template in sites.items():
-        if check_username(site_name, url_template, username):
-            found_count += 1
+    for site, url in sites.items():
+        res = check_username(site, url, username)
+        if res:
+            found_list.append(res)
 
-    print(Fore.YELLOW + "-" * 50 + Style.RESET_ALL)
-    print(f"{Fore.GREEN}Scan completed!{Style.RESET_ALL}")
-    print(f"{Fore.WHITE}Total sites: {total_count}{Style.RESET_ALL}")
-    print(f"{Fore.GREEN}Found profiles: {found_count}{Style.RESET_ALL}")
-    print(f"{Fore.RED}Not found profiles: {total_count - found_count}{Style.RESET_ALL}")
+    print("-" * 40)
+    
+    if found_list:
+        export_data_packet(username, found_list)
+    else:
+        print(f"{Fore.RED}[-] No digital footprint found.{Style.RESET_ALL}")
 
 if __name__ == "__main__":
     main()
